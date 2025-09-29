@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #271d0f, #203a43, #41642c);
+      color: rgba(255, 255, 255, 0.568);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .hidden { display: none; }
+
+    .auth-container, .quiz-container {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 10px;
+      width: 400px;
+      text-align: center;
+      box-shadow: 0 0 15px rgba(0,0,0,0.5);
+    }
+
+    h1, h2 { margin-bottom: 15px; color: #ffe388; }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 5px;
+      border: none;
+      outline: none;
+    }
+
+    input, select {
+      background: rgba(255,255,255,0.2);
+      color: white;
+    }
+
+    button {
+      background: linear-gradient(to right, #6a11cb, #2575fc);
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover { opacity: 0.85; }
+
+    .choice-btn {
+      display: block;
+      width: 100%;
+      margin: 5px 0;
+      background: rgba(255,255,255,0.2);
+      border-radius: 5px;
+    }
+
+    .correct { background: green !important; }
+    .wrong { background: red !important; }
+
+    #login-msg { margin-top: 10px; font-weight: bold; color: red; }
+  </style>
+</head>
+<body>
+
+  <!-- Login Section -->
+  <div id="login-section" class="auth-container">
+    <h1>Login</h1>
+    <p>Enter your credentials to start the quiz</p>
+
+    <input type="text" id="username" placeholder="Enter Username" />
+    <input type="password" id="password" placeholder="Enter Password" />
+    <button id="login-btn">Login</button>
+    <p id="login-msg"></p>
+  </div>
+
+  <!-- Quiz Section -->
+  <div id="quiz-section" class="quiz-container hidden">
+    <h2>Quiz Game</h2>
+
+    <div class="category-block">
+      <label for="categorySelect">Select Category:</label>
+      <select id="categorySelect">
+        <option value="general">General</option>
+        <option value="science">Science</option>
+      </select>
+    </div>
+
+    <button id="start-btn">Start Quiz</button>
+
+    <div id="quiz" class="hidden">
+      <p id="question"></p>
+      <div id="choices"></div>
+      <p id="timer">Time Left: <span id="time">15</span>s</p>
+      <button id="next-btn">Next</button>
+      <p id="feedback"></p>
+    </div>
+
+    <div id="result" class="hidden">
+      <h2>Quiz Completed!</h2>
+      <p id="final-score"></p>
+      <div id="review"></div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Fixed Username & Password =====
+    const FIXED_USER = "admin";
+    const FIXED_PASS = "1234";
+
+    const loginBtn = document.getElementById("login-btn");
+    const loginMsg = document.getElementById("login-msg");
+
+    loginBtn.addEventListener("click", () => {
+      const user = document.getElementById("username").value.trim();
+      const pass = document.getElementById("password").value.trim();
+
+      if (user === FIXED_USER && pass === FIXED_PASS) {
+        loginMsg.textContent = "";
+        document.getElementById("login-section").classList.add("hidden");
+        document.getElementById("quiz-section").classList.remove("hidden");
+      } else {
+        loginMsg.textContent = "❌ Invalid username or password.";
+      }
+    });
+
+    // ===== Quiz Logic =====
+    class Quiz {
+      constructor(questions) {
+        this.questions = questions;
+        this.index = 0;
+        this.score = 0;
+        this.timer = 15;
+        this.timerId = null;
+        this.selectedAnswers = [];
+      }
+
+      start() {
+        document.getElementById("quiz").classList.remove("hidden");
+        document.getElementById("result").classList.add("hidden");
+        this.index = 0;
+        this.score = 0;
+        this.selectedAnswers = [];
+        this.showQuestion();
+        this.startTimer();
+      }
+
+      showQuestion() {
+        const q = this.questions[this.index];
+        document.getElementById("question").textContent = q.question;
+
+        const choicesDiv = document.getElementById("choices");
+        choicesDiv.innerHTML = "";
+
+        q.choices.forEach((choice, i) => {
+          const btn = document.createElement("button");
+          btn.textContent = choice;
+          btn.onclick = () => this.select(i);
+          btn.className = "choice-btn";
+          choicesDiv.appendChild(btn);
+        });
+
+        document.getElementById("feedback").textContent = "";
+      }
+
+      select(choiceIndex) {
+        const current = this.questions[this.index];
+        const feedback = document.getElementById("feedback");
+
+        const choiceBtns = document.querySelectorAll("#choices button");
+        choiceBtns.forEach((btn, i) => {
+          btn.disabled = true;
+          if (i === current.correct) btn.classList.add("correct");
+          else if (i === choiceIndex) btn.classList.add("wrong");
+        });
+
+        if (choiceIndex === current.correct) {
+          feedback.textContent = "Correct!";
+          this.score++;
+        } else {
+          feedback.textContent = "Wrong!";
+        }
+
+        this.selectedAnswers.push(choiceIndex);
+        clearInterval(this.timerId);
+      }
+
+      next() {
+        this.index++;
+        if (this.index < this.questions.length) {
+          this.timer = 15;
+          this.showQuestion();
+          this.startTimer();
+        } else {
+          this.finish();
+        }
+      }
+
+      startTimer() {
+        document.getElementById("time").textContent = this.timer;
+        this.timerId = setInterval(() => {
+          this.timer--;
+          document.getElementById("time").textContent = this.timer;
+          if (this.timer === 0) {
+            this.selectedAnswers.push(undefined);
+            clearInterval(this.timerId);
+            this.next();
+          }
+        }, 1000);
+      }
+
+      finish() {
+        document.getElementById("quiz").classList.add("hidden");
+        document.getElementById("result").classList.remove("hidden");
+        document.getElementById("final-score").textContent =
+          `Your score is: ${this.score} out of ${this.questions.length}`;
+
+        const review = document.getElementById("review");
+        review.innerHTML = "<h3>Answer Review</h3>";
+        this.questions.forEach((q, i) => {
+          const userAnswer = this.selectedAnswers[i];
+          const isCorrect = userAnswer === q.correct;
+          const icon = isCorrect ? "✔️" : "❌";
+
+          const div = document.createElement("div");
+          div.innerHTML = `
+            <strong>${q.question}</strong><br>
+            Your answer: ${q.choices[userAnswer] || "Skipped"} ${icon}<br>
+            Correct answer: ${q.choices[q.correct]}
+          `;
+          review.appendChild(div);
+        });
+      }
+    }
+
+    // ===== Questions (7 per category) =====
+    const allQuestions = {
+      general: [
+        { question: "What is the capital of India?", choices: ["Delhi", "Mumbai", "Chennai", "Kolkata"], correct: 0 },
+        { question: "Which year did India get independence?", choices: ["1942", "1947", "1950", "1965"], correct: 1 },
+        { question: "What is the national animal of India?", choices: ["Elephant", "Tiger", "Lion", "Leopard"], correct: 1 },
+        { question: "Who is known as the Father of the Nation in India?", choices: ["Nehru", "Gandhi", "Patel", "Ambedkar"], correct: 1 },
+        { question: "Which is the largest state in India by area?", choices: ["Uttar Pradesh", "Madhya Pradesh", "Rajasthan", "Maharashtra"], correct: 2 },
+        { question: "What is the national fruit of India?", choices: ["Banana", "Mango", "Apple", "Guava"], correct: 1 },
+        { question: "Which is the longest river in India?", choices: ["Yamuna", "Ganga", "Brahmaputra", "Godavari"], correct: 1 }
+      ],
+      science: [
+        { question: "What is H2O?", choices: ["Oxygen", "Hydrogen", "Water", "Salt"], correct: 2 },
+        { question: "Which planet is closest to the sun?", choices: ["Earth", "Venus", "Mercury", "Mars"], correct: 2 },
+        { question: "What force pulls objects toward Earth?", choices: ["Magnetism", "Electricity", "Gravity", "Friction"], correct: 2 },
+        { question: "What is the chemical symbol of gold?", choices: ["G", "Au", "Ag", "Go"], correct: 1 },
+        { question: "Which gas do humans breathe in?", choices: ["Carbon dioxide", "Oxygen", "Nitrogen", "Hydrogen"], correct: 1 },
+        { question: "Which is the largest planet in our solar system?", choices: ["Earth", "Mars", "Saturn", "Jupiter"], correct: 3 },
+        { question: "What part of the plant carries out photosynthesis?", choices: ["Roots", "Stem", "Leaves", "Flowers"], correct: 2 }
+      ]
+    };
+
+    let quiz;
+
+    document.getElementById("start-btn").onclick = () => {
+      const category = document.getElementById("categorySelect").value;
+      quiz = new Quiz(allQuestions[category]);
+      quiz.start();
+    };
+
+    document.getElementById("next-btn").onclick = () => {
+      if (quiz) quiz.next();
+    };
+  </script>
+</body>
+</html>

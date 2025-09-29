@@ -1,0 +1,113 @@
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  overflow: hidden;
+
+  /* 🔥 Animated Gradient Background */
+  background: linear-gradient(-45deg, #0f2027, #203a43, #2c5364, #182848);
+  background-size: 400% 400%;
+  animation: gradientBG 12s ease infinite;
+}
+
+/* 🔄 Background animation */
+@keyframes gradientBG {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Box styling */
+.login-box, .quiz-container {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 20px;
+  border-radius: 15px;
+  width: 400px;
+  text-align: center;
+  position: relative;
+
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+}
+
+.login-box::before, .quiz-container::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  right: -3px;
+  bottom: -3px;
+  border-radius: 15px;
+  background: linear-gradient(45deg, #ff512f, #dd2476, #2575fc, #6a11cb);
+  z-index: -1;
+  background-size: 300% 300%;
+  animation: borderGlow 6s linear infinite;
+}
+
+/* Border animation */
+@keyframes borderGlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.login-box h2 {
+  margin-bottom: 10px;
+  color: #ffe388;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 5px;
+  border: none;
+  outline: none;
+}
+
+input, select {
+  background: rgba(255,255,255,0.2);
+  color: rgb(255, 255, 255);
+}
+
+button {
+  background: linear-gradient(to right, #6a11cb, #2575fc);
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+  transition: 0.3s;
+  border: none;
+  border-radius: 8px;
+}
+
+button:hover {
+  opacity: 0.8;
+}
+
+.choice-btn {
+  display: block;
+  width: 100%;
+  margin: 5px 0;
+  background: rgba(255,255,255,0.2);
+  border-radius: 5px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.choice-btn:hover {
+  background: rgba(27, 7, 8, 0.3);
+}
+
+.correct { background: rgb(0, 119, 128) !important; }
+.wrong { background: rgb(255, 123, 0) !important; }
+
+#login-msg {
+  margin-top: 10px;
+  font-weight: bold;
+  color: rgb(0, 255, 17);
+}
